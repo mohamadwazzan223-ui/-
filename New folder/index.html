@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="التحكم بالذراع الآلي عبر البلوتوث">
+    <title>Robot Arm Controller</title>
+    <style>
+        /* ========================================================= */
+        /*             Robot Arm Controller - Stylesheet             */
+        /* ========================================================= */
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0f172a 100%);
+            min-height: 100vh;
+            padding: 1rem;
+            color: white;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .title-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .icon-box {
+            background: rgba(59, 130, 246, 0.2);
+            padding: 0.75rem;
+            border-radius: 1rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 0;
+        }
+
+        .subtitle {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        /* Status */
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .status.connected {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+
+        .status.disconnected {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .connected .status-dot {
+            background: #4ade80;
+        }
+
+        .disconnected .status-dot {
+            background: #f87171;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .btn-connect {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-connect:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-disconnect {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-disconnect:hover {
+            background: #dc2626;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .quick-btn {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 1rem;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .quick-btn:hover:not(:disabled) {
+            background: rgba(139, 92, 246, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .quick-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .quick-btn svg {
+            margin: 0 auto 0.5rem;
+        }
+
+        .quick-btn span {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        /* Servo Controls */
+        .servo-control {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 1.5rem;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            border: 1px solid;
+        }
+
+        .servo-control.base { border-color: rgba(59, 130, 246, 0.3); }
+        .servo-control.shoulder { border-color: rgba(34, 197, 94, 0.3); }
+        .servo-control.elbow { border-color: rgba(168, 85, 247, 0.3); }
+        .servo-control.gripper { border-color: rgba(249, 115, 22, 0.3); }
+
+        .servo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .servo-label {
+            font-size: 1.125rem;
+            font-weight: 700;
+        }
+
+        .servo-value {
+            padding: 0.25rem 1rem;
+            border-radius: 0.5rem;
+            font-family: 'Courier New', monospace;
+            font-size: 1.125rem;
+            font-weight: 700;
+        }
+
+        .base .servo-value { background: rgba(59, 130, 246, 0.3); color: #93c5fd; }
+        .shoulder .servo-value { background: rgba(34, 197, 94, 0.3); color: #86efac; }
+        .elbow .servo-value { background: rgba(168, 85, 247, 0.3); color: #c4b5fd; }
+        .gripper .servo-value { background: rgba(249, 115, 22, 0.3); color: #fdba74; }
+
+        /* Range Sliders */
+        input[type="range"] {
+            width: 100%;
+            height: 12px;
+            border-radius: 6px;
+            background: #1e293b;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+        }
+
+        .base input[type="range"]::-webkit-slider-thumb { background: #3b82f6; }
+        .base input[type="range"]::-moz-range-thumb { background: #3b82f6; }
+        
+        .shoulder input[type="range"]::-webkit-slider-thumb { background: #22c55e; }
+        .shoulder input[type="range"]::-moz-range-thumb { background: #22c55e; }
+        
+        .elbow input[type="range"]::-webkit-slider-thumb { background: #a855f7; }
+        .elbow input[type="range"]::-moz-range-thumb { background: #a855f7; }
+        
+        .gripper input[type="range"]::-webkit-slider-thumb { background: #f97316; }
+        .gripper input[type="range"]::-moz-range-thumb { background: #f97316; }
+
+        input[type="range"]:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            padding: 1rem;
+        }
+
+        .footer p {
+            color: #64748b;
+            font-size: 0.875rem;
+            margin: 0.25rem 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-top">
+                <div class="title-section">
+                    <div class="icon-box">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2">
+                            <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1>الذراع الآلي</h1>
+                        <p class="subtitle">Robot Arm Controller</p>
+                    </div>
+                </div>
+                <div class="status disconnected" id="status">
+                    <div class="status-dot"></div>
+                    <span id="statusText">غير متصل</span>
+                </div>
+            </div>
+            <button class="btn btn-connect" id="connectBtn" onclick="toggleBluetooth()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/>
+                </svg>
+                اتصال بلوتوث
+            </button>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <button class="quick-btn" onclick="homePosition()" disabled id="homeBtn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 6v6l4 2"/>
+                </svg>
+                <span>الوضع الأساسي</span>
+            </button>
+            <button class="quick-btn" onclick="grabPosition()" disabled id="grabBtn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2">
+                    <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
+                    <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+                </svg>
+                <span>إمساك</span>
+            </button>
+            <button class="quick-btn" onclick="releasePosition()" disabled id="releaseBtn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2">
+                    <path d="M16 4v4m0 0v4m0-4h4m-4 0h-4"/>
+                    <path d="M12 16v-4m0 0V8m0 4H8m4 0h4"/>
+                </svg>
+                <span>فتح</span>
+            </button>
+        </div>
+
+        <!-- Servo Controls -->
+        <div class="servo-control base">
+            <div class="servo-header">
+                <label class="servo-label">القاعدة - Base</label>
+                <div class="servo-value"><span id="baseValue">90</span>°</div>
+            </div>
+            <input type="range" min="0" max="180" value="90" id="baseSlider" disabled>
+        </div>
+
+        <div class="servo-control shoulder">
+            <div class="servo-header">
+                <label class="servo-label">الكتف - Shoulder</label>
+                <div class="servo-value"><span id="shoulderValue">90</span>°</div>
+            </div>
+            <input type="range" min="0" max="180" value="90" id="shoulderSlider" disabled>
+        </div>
+
+        <div class="servo-control elbow">
+            <div class="servo-header">
+                <label class="servo-label">الكوع - Elbow</label>
+                <div class="servo-value"><span id="elbowValue">90</span>°</div>
+            </div>
+            <input type="range" min="0" max="180" value="90" id="elbowSlider" disabled>
+        </div>
+
+        <div class="servo-control gripper">
+            <div class="servo-header">
+                <label class="servo-label">القبضة - Gripper</label>
+                <div class="servo-value"><span id="gripperValue">90</span>°</div>
+            </div>
+            <input type="range" min="0" max="180" value="90" id="gripperSlider" disabled>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Designed for Arduino Robot Arm</p>
+            <p>HC-05 Bluetooth Module</p>
+        </div>
+    </div>
+
+    <script>
+        // ===============================================
+        // Robot Arm Controller - JavaScript
+        // ===============================================
+        
+        // Bluetooth UUIDs
+        const SERVICE_UUID = '0000ffe0-0000-1000-8000-00805f9b34fb';
+        const CHARACTERISTIC_UUID = '0000ffe1-0000-1000-8000-00805f9b34fb';
+
+        let device = null;
+        let characteristic = null;
+        let connected = false;
+
+        // Elements
+        const connectBtn = document.getElementById('connectBtn');
+        const status = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+        const homeBtn = document.getElementById('homeBtn');
+        const grabBtn = document.getElementById('grabBtn');
+        const releaseBtn = document.getElementById('releaseBtn');
+
+        const baseSlider = document.getElementById('baseSlider');
+        const shoulderSlider = document.getElementById('shoulderSlider');
+        const elbowSlider = document.getElementById('elbowSlider');
+        const gripperSlider = document.getElementById('gripperSlider');
+
+        const baseValue = document.getElementById('baseValue');
+        const shoulderValue = document.getElementById('shoulderValue');
+        const elbowValue = document.getElementById('elbowValue');
+        const gripperValue = document.getElementById('gripperValue');
+
+        // Slider events
+        baseSlider.addEventListener('input', () => {
+            baseValue.textContent = baseSlider.value;
+            sendCommand(0, baseSlider.value);
+        });
+
+        shoulderSlider.addEventListener('input', () => {
+            shoulderValue.textContent = shoulderSlider.value;
+            sendCommand(1, shoulderSlider.value);
+        });
+
+        elbowSlider.addEventListener('input', () => {
+            elbowValue.textContent = elbowSlider.value;
+            sendCommand(2, elbowSlider.value);
+        });
+
+        gripperSlider.addEventListener('input', () => {
+            gripperValue.textContent = gripperSlider.value;
+            sendCommand(3, gripperSlider.value);
+        });
+
+        // Bluetooth functions
+        async function toggleBluetooth() {
+            if (connected) {
+                disconnect();
+            } else {
+                await connect();
+            }
+        }
+
+        async function connect() {
+            try {
+                device = await navigator.bluetooth.requestDevice({
+                    filters: [{ services: [SERVICE_UUID] }],
+                    optionalServices: [SERVICE_UUID]
+                });
+
+                const server = await device.gatt.connect();
+                const service = await server.getPrimaryService(SERVICE_UUID);
+                characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
+
+                device.addEventListener('gattserverdisconnected', disconnect);
+
+                connected = true;
+                updateUI();
+                console.log('✓ Connected!');
+            } catch (error) {
+                console.error('✗ Connection failed:', error);
+                alert('فشل الاتصال! تأكد من:\n1- تشغيل البلوتوث\n2- استخدام Chrome\n3- HC-05 شغال');
+                
+                connected = false;
+                device = null;
+                characteristic = null;
+                updateUI();
+            }
+        }
+
+        function disconnect() {
+            if (device && device.gatt.connected) {
+                device.gatt.disconnect();
+            }
+            
+            connected = false;
+            device = null;
+            characteristic = null;
+            updateUI();
+            console.log('✓ Disconnected');
+        }
+
+        function updateUI() {
+            if (connected) {
+                status.className = 'status connected';
+                statusText.textContent = 'متصل';
+                connectBtn.className = 'btn btn-disconnect';
+                connectBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> قطع الاتصال';
+                
+                baseSlider.disabled = false;
+                shoulderSlider.disabled = false;
+                elbowSlider.disabled = false;
+                gripperSlider.disabled = false;
+                
+                homeBtn.disabled = false;
+                grabBtn.disabled = false;
+                releaseBtn.disabled = false;
+            } else {
+                status.className = 'status disconnected';
+                statusText.textContent = 'غير متصل';
+                connectBtn.className = 'btn btn-connect';
+                connectBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg> اتصال بلوتوث';
+                
+                baseSlider.disabled = true;
+                shoulderSlider.disabled = true;
+                elbowSlider.disabled = true;
+                gripperSlider.disabled = true;
+                
+                homeBtn.disabled = true;
+                grabBtn.disabled = true;
+                releaseBtn.disabled = true;
+            }
+        }
+
+        async function sendCommand(servoNum, angle) {
+            if (characteristic && connected) {
+                try {
+                    const command = `${servoNum}:${angle}\n`;
+                    const encoder = new TextEncoder();
+                    await characteristic.writeValue(encoder.encode(command));
+                    console.log(`→ ${command.trim()}`);
+                } catch (error) {
+                    console.error('✗ Send error:', error);
+                }
+            }
+        }
+
+        // Preset positions
+        function homePosition() {
+            baseSlider.value = 90;
+            shoulderSlider.value = 90;
+            elbowSlider.value = 90;
+            gripperSlider.value = 90;
+            
+            baseValue.textContent = 90;
+            shoulderValue.textContent = 90;
+            elbowValue.textContent = 90;
+            gripperValue.textContent = 90;
+            
+            sendCommand(0, 90);
+            sendCommand(1, 90);
+            sendCommand(2, 90);
+            sendCommand(3, 90);
+        }
+
+        function grabPosition() {
+            baseSlider.value = 90;
+            shoulderSlider.value = 45;
+            elbowSlider.value = 120;
+            gripperSlider.value = 30;
+            
+            baseValue.textContent = 90;
+            shoulderValue.textContent = 45;
+            elbowValue.textContent = 120;
+            gripperValue.textContent = 30;
+            
+            sendCommand(0, 90);
+            sendCommand(1, 45);
+            sendCommand(2, 120);
+            sendCommand(3, 30);
+        }
+
+        function releasePosition() {
+            gripperSlider.value = 150;
+            gripperValue.textContent = 150;
+            sendCommand(3, 150);
+        }
+
+        // Check Bluetooth support
+        if (!navigator.bluetooth) {
+            alert('متصفحك لا يدعم Web Bluetooth! استخدم Chrome على Android');
+            connectBtn.disabled = true;
+        }
+
+        console.log('✓ Robot Arm Controller Ready');
+    </script>
+</body>
+</html>
